@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CYOA 선택지 설정 UI</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', sans-serif;
+    background: #111114;
+    color: #e4e4e7;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 32px 20px;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 400px;
+  }
+
+  /* ── Section Title ── */
+  .section-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+
+  .section-desc {
+    font-size: 13px;
+    color: #71717a;
+    line-height: 1.5;
+    margin-bottom: 20px;
+  }
+
+  /* ── Master Toggle Row ── */
+  .master-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 0 20px 0;
+  }
+
+  .master-left {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .master-left h2 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .master-left p {
+    font-size: 12.5px;
+    color: #71717a;
+  }
+
+  /* ── Toggle Switch ── */
+  .toggle {
+    position: relative;
+    width: 48px;
+    height: 28px;
+    flex-shrink: 0;
+  }
+
+  .toggle input { opacity: 0; width: 0; height: 0; }
+
+  .toggle-track {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+    background: #3a3a42;
+    border-radius: 28px;
+    transition: background 0.2s ease;
+  }
+
+  .toggle-track::before {
+    content: '';
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    left: 3px;
+    top: 3px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s ease;
+  }
+
+  .toggle input:checked + .toggle-track {
+    background: #8b5cf6;
+  }
+
+  .toggle input:checked + .toggle-track::before {
+    transform: translateX(20px);
+  }
+
+  /* ── Sub Settings Area ── */
+  .sub-area {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+                opacity 0.3s ease;
+  }
+
+  .sub-area.open {
+    max-height: 2200px;
+    opacity: 1;
+  }
+
+  /* ── Card ── */
+  .card {
+    background: #19191e;
+    border: 1px solid #242429;
+    border-radius: 14px;
+    padding: 20px;
+    margin-top: 6px;
+  }
+
+  /* ── Sub-item row inside card ── */
+  .sub-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 0;
+    border-bottom: 1px solid #1f1f24;
+  }
+
+  .sub-item:first-child { padding-top: 0; }
+  .sub-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+  .sub-item-left {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sub-item-icon {
+    font-size: 16px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .sub-item-text h4 {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #e4e4e7;
+  }
+
+  .sub-item-text p {
+    font-size: 11.5px;
+    color: #5a5a66;
+    margin-top: 2px;
+  }
+
+  /* ── Pill Buttons ── */
+  .pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    padding: 7px 18px;
+    border-radius: 20px;
+    border: 1.5px solid #2d2d35;
+    background: transparent;
+    color: #8a8a96;
+    font-size: 13.5px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    user-select: none;
+  }
+
+  .pill:hover {
+    border-color: #4a4a56;
+    color: #b0b0bc;
+  }
+
+  .pill.active {
+    background: transparent;
+    border-color: #8b5cf6;
+    color: #8b5cf6;
+    font-weight: 600;
+  }
+
+  /* ── Hint text ── */
+  .pill-hint {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #52525b;
+    line-height: 1.5;
+  }
+
+  /* ── Collapsible sub-options (under 항상 표시) ── */
+  .nested-option {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                opacity 0.25s ease,
+                margin 0.25s ease;
+    margin-top: 0;
+  }
+
+  .nested-option.open {
+    max-height: 600px;
+    opacity: 1;
+    margin-top: 14px;
+  }
+
+  .nested-box {
+    background: #111114;
+    border: 1px solid #242429;
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+
+  .nested-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .nested-label-icon {
+    font-size: 14px;
+  }
+
+  .nested-label h5 {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #a1a1aa;
+  }
+
+  .nested-label p {
+    font-size: 11px;
+    color: #52525b;
+    margin-left: auto;
+  }
+
+  .nested-divider {
+    height: 1px;
+    background: #242429;
+    margin: 14px 0;
+  }
+
+  /* ── Toggle row (for 직접 작성) ── */
+  .toggle-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .toggle-item-left {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* ── Preview Box ── */
+  .preview-area {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+                opacity 0.25s ease;
+  }
+
+  .preview-area.open {
+    max-height: 500px;
+    opacity: 1;
+  }
+
+  .preview-box {
+    background: #19191e;
+    border: 1px solid #242429;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-top: 12px;
+  }
+
+  .preview-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #52525b;
+    margin-bottom: 10px;
+    letter-spacing: 0.3px;
+  }
+
+  .preview-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .preview-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+    background: #111114;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #c8c8d0;
+    line-height: 1.4;
+  }
+
+  .preview-num {
+    color: #5a5a66;
+    font-weight: 700;
+    font-size: 12px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .preview-text { flex: 1; }
+
+  .choice-tag {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+    margin-right: 4px;
+    vertical-align: 1px;
+  }
+
+  .tag-danger {
+    background: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+  }
+
+  .tag-creative {
+    background: rgba(139, 92, 246, 0.15);
+    color: #a78bfa;
+  }
+
+  /* ── Divider ── */
+  .divider {
+    height: 1px;
+    background: #1f1f24;
+    margin: 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Section Header -->
+  <div class="section-desc" style="margin-bottom: 6px; font-size: 12px; color: #8b5cf6; font-weight: 500;">beta</div>
+  <div class="section-title" style="font-size: 18px; margin-bottom: 4px;">선택지</div>
+  <div class="section-desc">AI 응답에 유저가 고를 수 있는 CYOA 선택지를 추가합니다</div>
+
+  <!-- Master Toggle -->
+  <div class="master-row">
+    <div class="master-left">
+      <h2>선택지</h2>
+      <p>응답 끝에 선택지를 자동으로 표시합니다</p>
+    </div>
+    <label class="toggle">
+      <input type="checkbox" id="mainToggle" onchange="handleMainToggle()">
+      <span class="toggle-track"></span>
+    </label>
+  </div>
+
+  <!-- Sub Settings -->
+  <div class="sub-area" id="subArea">
+    <div class="card">
+
+      <!-- 1. 표시 타이밍 -->
+      <div class="sub-item">
+        <div class="sub-item-left">
+          <div class="sub-item-icon">🕐</div>
+          <div class="sub-item-text">
+            <h4>표시 타이밍</h4>
+            <p>선택지가 나타나는 빈도</p>
+          </div>
+        </div>
+      </div>
+      <div style="padding: 2px 0 0 0;">
+        <div class="pills" id="timingPills">
+          <button class="pill" onclick="setTiming('always', this)">항상 표시</button>
+          <button class="pill active" onclick="setTiming('situational', this)">상황에 따라</button>
+        </div>
+        <div class="pill-hint" id="timingHint">캐릭터가 질문하거나 중요한 결정이 필요할 때만 표시됩니다</div>
+
+        <!-- Nested: 항상 표시 하위 옵션 (개수 + 스타일) -->
+        <div class="nested-option" id="alwaysNested">
+          <div class="nested-box">
+
+            <!-- 선택지 개수 -->
+            <div class="nested-label">
+              <span class="nested-label-icon">🔢</span>
+              <h5>선택지 개수</h5>
+            </div>
+            <div class="pills" id="countPills">
+              <button class="pill" onclick="setCount(2, this)">2개</button>
+              <button class="pill active" onclick="setCount(3, this)">3개</button>
+              <button class="pill" onclick="setCount(4, this)">4개</button>
+            </div>
+
+            <div class="nested-divider"></div>
+
+            <!-- 선택지 스타일 -->
+            <div class="nested-label">
+              <span class="nested-label-icon">✍️</span>
+              <h5>선택지 스타일</h5>
+            </div>
+            <div class="pills" id="stylePills">
+              <button class="pill" onclick="setStyle('action', this)">행동 서술</button>
+              <button class="pill" onclick="setStyle('dialogue', this)">대사</button>
+              <button class="pill active" onclick="setStyle('mixed', this)">혼합</button>
+            </div>
+
+            <!-- Preview -->
+            <div class="preview-area" id="previewArea">
+              <div class="preview-box">
+                <div class="preview-label">미리보기</div>
+                <div class="preview-choices" id="previewChoices"></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <div class="divider" style="margin-top: 18px;"></div>
+
+      <!-- 2. 직접 작성 -->
+      <div style="padding: 14px 0 0 0;">
+        <div class="toggle-item">
+          <div class="toggle-item-left">
+            <div class="sub-item-icon">✏️</div>
+            <div class="sub-item-text">
+              <h4>직접 작성 허용</h4>
+              <p>선택지가 표시될 때 직접 입력도 허용합니다</p>
+            </div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="writeInToggle" onchange="handleWriteIn()">
+            <span class="toggle-track"></span>
+          </label>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const state = {
+    enabled: false,
+    display_mode: 'situational',
+    choice_count: 3,
+    style: 'mixed',
+    allow_write_in: false
+  };
+
+  const styleExamples = {
+    action: [
+      '조용히 손을 잡는다',
+      '농담으로 분위기를 바꾼다',
+      '자리에서 일어나 창밖을 본다',
+      '아무 말 없이 자리를 떠난다'
+    ],
+    dialogue: [
+      '"나도 좋아해."',
+      '"좀 더 생각해볼게."',
+      '"...그게 무슨 말이야?"',
+      '"미안, 지금은 대답 못 하겠어."'
+    ],
+    mixed: [
+      { text: '"나도 좋아해."', tag: null },
+      { text: '고개를 돌려 시선을 피한다', tag: null },
+      { text: '갑자기 키스한다', tag: { label: '위험', cls: 'tag-danger' } },
+      { text: '"잠깐, 할 말이 있어."', tag: null }
+    ]
+  };
+
+  const timingHints = {
+    always: '매 응답 끝에 항상 선택지가 표시됩니다',
+    situational: '캐릭터가 질문하거나 중요한 결정이 필요할 때만 표시됩니다'
+  };
+
+  // ── Render ──
+  function renderPreview() {
+    const container = document.getElementById('previewChoices');
+    const data = styleExamples[state.style];
+    const isMixed = state.style === 'mixed';
+    const count = state.choice_count;
+
+    container.innerHTML = '';
+    data.slice(0, count).forEach((item, i) => {
+      const div = document.createElement('div');
+      div.className = 'preview-choice';
+
+      let textHtml = '';
+      if (isMixed && typeof item === 'object') {
+        const tagHtml = item.tag
+          ? `<span class="choice-tag ${item.tag.cls}">${item.tag.label}</span>`
+          : '';
+        textHtml = tagHtml + item.text;
+      } else {
+        textHtml = item;
+      }
+
+      div.innerHTML = `
+        <span class="preview-num">${i + 1}.</span>
+        <span class="preview-text">${textHtml}</span>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  // ── Handlers ──
+  function handleMainToggle() {
+    state.enabled = document.getElementById('mainToggle').checked;
+    const sub = document.getElementById('subArea');
+    if (state.enabled) {
+      sub.classList.add('open');
+    } else {
+      sub.classList.remove('open');
+      document.getElementById('previewArea').classList.remove('open');
+    }
+  }
+
+  function activatePill(btn) {
+    btn.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function setTiming(mode, btn) {
+    state.display_mode = mode;
+    activatePill(btn);
+    document.getElementById('timingHint').textContent = timingHints[mode];
+
+    const alwaysNested = document.getElementById('alwaysNested');
+    if (mode === 'always') {
+      alwaysNested.classList.add('open');
+    } else {
+      alwaysNested.classList.remove('open');
+      document.getElementById('previewArea').classList.remove('open');
+    }
+  }
+
+  function setCount(n, btn) {
+    state.choice_count = n;
+    activatePill(btn);
+    if (document.getElementById('previewArea').classList.contains('open')) {
+      renderPreview();
+    }
+  }
+
+  function setStyle(style, btn) {
+    state.style = style;
+    activatePill(btn);
+    renderPreview();
+    document.getElementById('previewArea').classList.add('open');
+  }
+
+  function handleWriteIn() {
+    state.allow_write_in = document.getElementById('writeInToggle').checked;
+  }
+
+  // ── Init ──
+  renderPreview();
+</script>
+
+</body>
+</html>
