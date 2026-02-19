@@ -400,6 +400,22 @@
         </div>
         <div class="pill-hint" id="timingHint">캐릭터가 질문하거나 중요한 결정이 필요할 때만 표시됩니다</div>
 
+        <!-- Nested: 상황에 따라 하위 옵션 (등장 빈도) -->
+        <div class="nested-option open" id="situationalNested">
+          <div class="nested-box">
+            <div class="nested-label">
+              <span class="nested-label-icon">📊</span>
+              <h5>선택지 등장 빈도</h5>
+            </div>
+            <div class="pills" id="frequencyPills">
+              <button class="pill" onclick="setFrequency('low', this)">가끔</button>
+              <button class="pill active" onclick="setFrequency('medium', this)">때때로</button>
+              <button class="pill" onclick="setFrequency('high', this)">자주</button>
+            </div>
+            <div class="pill-hint" id="frequencyHint" style="margin-top: 8px;">중요한 분기점에서 적당한 빈도로 선택지가 등장합니다</div>
+          </div>
+        </div>
+
         <!-- Nested: 항상 표시 하위 옵션 (개수 + 스타일) -->
         <div class="nested-option" id="alwaysNested">
           <div class="nested-box">
@@ -468,6 +484,7 @@
   const state = {
     enabled: false,
     display_mode: 'situational',
+    frequency: 'medium',
     choice_count: 3,
     style: 'mixed',
     allow_write_in: false
@@ -487,10 +504,10 @@
       '"미안, 지금은 대답 못 하겠어."'
     ],
     mixed: [
-      { text: '"나도 좋아해."', tag: null },
-      { text: '고개를 돌려 시선을 피한다', tag: null },
-      { text: '갑자기 키스한다', tag: { label: '위험', cls: 'tag-danger' } },
-      { text: '"잠깐, 할 말이 있어."', tag: null }
+      '"나도 좋아해"라고 대답하며 수줍게 눈을 맞춘다',
+      '고개를 돌려 시선을 피한다',
+      '갑자기 키스한다',
+      '"잠깐, 할 말이 있어"라고 말하며 급하게 말을 끊는다'
     ]
   };
 
@@ -511,15 +528,7 @@
       const div = document.createElement('div');
       div.className = 'preview-choice';
 
-      let textHtml = '';
-      if (isMixed && typeof item === 'object') {
-        const tagHtml = item.tag
-          ? `<span class="choice-tag ${item.tag.cls}">${item.tag.label}</span>`
-          : '';
-        textHtml = tagHtml + item.text;
-      } else {
-        textHtml = item;
-      }
+      let textHtml = typeof item === 'string' ? item : item.text || '';
 
       div.innerHTML = `
         <span class="preview-num">${i + 1}.</span>
@@ -552,10 +561,13 @@
     document.getElementById('timingHint').textContent = timingHints[mode];
 
     const alwaysNested = document.getElementById('alwaysNested');
+    const situationalNested = document.getElementById('situationalNested');
     if (mode === 'always') {
       alwaysNested.classList.add('open');
+      situationalNested.classList.remove('open');
     } else {
       alwaysNested.classList.remove('open');
+      situationalNested.classList.add('open');
       document.getElementById('previewArea').classList.remove('open');
     }
   }
@@ -573,6 +585,18 @@
     activatePill(btn);
     renderPreview();
     document.getElementById('previewArea').classList.add('open');
+  }
+
+  const frequencyHints = {
+    low: '정말 중요한 분기점에서만 드물게 선택지가 등장합니다',
+    medium: '중요한 분기점에서 적당한 빈도로 선택지가 등장합니다',
+    high: '작은 결정 상황에서도 자주 선택지가 등장합니다'
+  };
+
+  function setFrequency(freq, btn) {
+    state.frequency = freq;
+    activatePill(btn);
+    document.getElementById('frequencyHint').textContent = frequencyHints[freq];
   }
 
   function handleWriteIn() {
